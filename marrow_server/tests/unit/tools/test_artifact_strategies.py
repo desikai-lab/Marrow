@@ -91,7 +91,6 @@ class TestPagedReadStrategy(unittest.TestCase):
 
 class TestPagedReadStrategyEof(unittest.TestCase):
     def setUp(self):
-        import os
         import tempfile
 
         self.tmp = tempfile.mkdtemp()
