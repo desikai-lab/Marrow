@@ -11,7 +11,6 @@ from tools.utils.markdown_utils import (
     strip_duplicated_header,
 )
 
-
 # --- HELPER ---
 _EOF_MARKER = "[EOF]"
 _SKIP_MARKER_TEMPLATE = "[Text truncated: {skipped_chars} characters skipped at the beginning]"
