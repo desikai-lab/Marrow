@@ -78,7 +78,15 @@ class TestPagedReadStrategy(unittest.TestCase):
         result = PagedReadStrategy().read(self.path, max_chars=50, direction="end")
         with open(self.path, encoding="utf-8") as f:
             full_text = f.read()
-        self.assertTrue(full_text.rstrip().endswith(result.strip().splitlines()[-1]))
+        lines = result.splitlines()
+        self.assertEqual(lines[-1], "[EOF]")
+        content_lines = [
+            ln
+            for ln in lines
+            if ln and not ln.startswith("[Text truncated:") and ln != "[EOF]"
+        ]
+        self.assertTrue(content_lines)
+        self.assertIn(content_lines[-1], full_text)
 
 
 class TestPagedReadStrategyEof(unittest.TestCase):
