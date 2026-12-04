@@ -81,9 +81,7 @@ class TestPagedReadStrategy(unittest.TestCase):
         lines = result.splitlines()
         self.assertEqual(lines[-1], "[EOF]")
         content_lines = [
-            ln
-            for ln in lines
-            if ln and not ln.startswith("[Text truncated:") and ln != "[EOF]"
+            ln for ln in lines if ln and not ln.startswith("[Text truncated:") and ln != "[EOF]"
         ]
         self.assertTrue(content_lines)
         self.assertIn(content_lines[-1], full_text)
@@ -212,9 +210,7 @@ class TestPagedReadStrategyEof(unittest.TestCase):
     def test_SectionReadStrategy_SkipBeyondEnd_Unchanged(self):
         from tools.utils.artifact_strategies import SectionReadStrategy
 
-        path = self._write(
-            "section.md", "# Title\n\n## Target\nbody text\n\n## Next\nother"
-        )
+        path = self._write("section.md", "# Title\n\n## Target\nbody text\n\n## Next\nother")
         result = SectionReadStrategy().read(path, section_name="Target", skip_chars=999)
         self.assertEqual(
             result,
@@ -225,9 +221,7 @@ class TestPagedReadStrategyEof(unittest.TestCase):
     def test_LinesReadStrategy_SkipBeyondEnd_Unchanged(self):
         from tools.utils.artifact_strategies import LinesReadStrategy
 
-        result = LinesReadStrategy().read(
-            self.lines_path, start_line=1, end_line=2, skip_chars=999
-        )
+        result = LinesReadStrategy().read(self.lines_path, start_line=1, end_line=2, skip_chars=999)
         self.assertEqual(
             result,
             "[Text truncated: 999 characters skipped at the beginning]\n",

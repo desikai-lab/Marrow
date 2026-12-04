@@ -452,10 +452,7 @@ async def test_readProjectArtifacts_pagedMode_skipBeyondEof_returnsEofMarker(tmp
             )
             text = _first_text(res)
             assert "[EOF]" in text
-            assert (
-                f"[Text truncated: {expected_total} characters skipped at the beginning]"
-                in text
-            )
+            assert f"[Text truncated: {expected_total} characters skipped at the beginning]" in text
             assert str(requested_skip) not in text
 
 

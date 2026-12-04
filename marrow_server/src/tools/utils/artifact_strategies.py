@@ -47,7 +47,7 @@ def _collect_window(lines, skip_chars, max_chars, line_numbers, start_line, tota
             continue
         effective_line = line_with_num
         if input_cursor < skip_chars:
-            effective_line = line_with_num[skip_chars - input_cursor:]
+            effective_line = line_with_num[skip_chars - input_cursor :]
         res_lines.append(effective_line)
         input_cursor += line_len
         if max_chars is not None and max_chars > 0:
