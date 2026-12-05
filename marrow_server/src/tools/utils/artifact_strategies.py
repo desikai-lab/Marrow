@@ -11,8 +11,51 @@ from tools.utils.markdown_utils import (
     strip_duplicated_header,
 )
 
-
 # --- HELPER ---
+_EOF_MARKER = "[EOF]"
+_SKIP_MARKER_TEMPLATE = "[Text truncated: {skipped_chars} characters skipped at the beginning]"
+_LIMIT_MARKER_TEMPLATE = "[Text truncated: limit {max_chars} characters exceeded]"
+
+
+def _rendered_total(lines, line_numbers, start_line):
+    """Total rendered length: every line plus its trailing newline slot."""
+    total = 0
+    for i, line in enumerate(lines, start_line):
+        rendered = f"{i}: {line}" if line_numbers else line
+        total += len(rendered) + 1
+    return total
+
+
+def _truncation_marker(skipped_chars):
+    return _SKIP_MARKER_TEMPLATE.format(skipped_chars=skipped_chars)
+
+
+def _collect_window(lines, skip_chars, max_chars, line_numbers, start_line, total_len):
+    """Return (rendered_lines, hit_max_chars) for the window starting at skip_chars.
+
+    hit_max_chars is True only when content remains beyond max_chars; an exact fit
+    that consumes the remaining selection is not truncation.
+    """
+    res_lines = []
+    input_cursor = 0
+    for i, line in enumerate(lines, start_line):
+        line_with_num = f"{i}: {line}" if line_numbers else line
+        line_len = len(line_with_num) + 1
+        if input_cursor + line_len <= skip_chars:
+            input_cursor += line_len
+            continue
+        effective_line = line_with_num
+        if input_cursor < skip_chars:
+            effective_line = line_with_num[skip_chars - input_cursor :]
+        res_lines.append(effective_line)
+        input_cursor += line_len
+        if max_chars is not None and max_chars > 0:
+            visible = len("\n".join(res_lines))
+            if visible > max_chars or (visible == max_chars and input_cursor < total_len):
+                return res_lines, True
+    return res_lines, False
+
+
 def apply_read_filters(
     text: str,
     max_chars: int | None,
@@ -25,66 +68,42 @@ def apply_read_filters(
     If max_chars=0 or None — no limit is applied.
 
     If direction="end" and max_chars > 0, automatically calculates skip_chars
-    so that the last max_chars characters of the result are returned."""
+    so that the last max_chars characters of the result are returned.
+
+    Paged reads (max_chars > 0) also append "[EOF]" whenever the returned
+    window reaches the end of the selection (ADR-0057)."""
     lines = text.splitlines()
+    total_len = _rendered_total(lines, line_numbers, start_line)
+    is_paged = max_chars is not None and max_chars > 0
 
-    # 0. Adjust skip_chars for reading from the end (F48)
-    if direction == "end" and max_chars is not None and max_chars > 0:
-        total_len = 0
-        for i, line in enumerate(lines, start_line):
-            line_with_num = f"{i}: {line}" if line_numbers else line
-            total_len += len(line_with_num) + 1  # +1 for \n
-
-        # Shift skip_chars to show the last max_chars characters,
-        # accounting for any user-supplied skip_chars offset from the end
+    if direction == "end" and is_paged:
         skip_chars = max(0, total_len - skip_chars - max_chars)
 
-    res_lines = []
-    input_cursor = 0  # Current logical position in the "full" output (with line numbers)
+    if is_paged and total_len == 0:
+        return _EOF_MARKER
 
-    for i, line in enumerate(lines, start_line):
-        line_with_num = f"{i}: {line}" if line_numbers else line
-        # Length of the line in output format (including the trailing \n)
-        line_len = len(line_with_num) + 1
+    if is_paged and skip_chars > 0 and skip_chars >= total_len:
+        return f"{_truncation_marker(total_len)}\n{_EOF_MARKER}"
 
-        # 1. Skip the entire line if it falls entirely before skip_chars
-        if input_cursor + line_len <= skip_chars:
-            input_cursor += line_len
-            continue
+    res_lines, hit_max = _collect_window(
+        lines, skip_chars, max_chars, line_numbers, start_line, total_len
+    )
+    combined = "\n".join(res_lines)
 
-        # 2. If the line partially or fully falls within the visible window
-        effective_line = line_with_num
-        if input_cursor < skip_chars:
-            # Offset within the first visible line
-            offset = skip_chars - input_cursor
-            effective_line = line_with_num[offset:]
+    if hit_max:
+        limit_marker = _LIMIT_MARKER_TEMPLATE.format(max_chars=max_chars)
+        body = f"{combined[:max_chars]}\n{limit_marker}"
+        if skip_chars > 0:
+            return f"{_truncation_marker(skip_chars)}\n{body}"
+        return body
 
-        res_lines.append(effective_line)
-        input_cursor += line_len  # Advance cursor by FULL line length
-
-        # 3. Cumulative check against max_chars
-        if max_chars is not None and max_chars > 0:
-            current_combined = "\n".join(res_lines)
-            if len(current_combined) >= max_chars:
-                final_text = (
-                    current_combined[:max_chars]
-                    + f"\n... [Text truncated: limit {max_chars} characters exceeded]"
-                )
-                if skip_chars > 0:
-                    final_text = (
-                        f"[Text truncated: {skip_chars} characters skipped at the beginning]\n... "
-                        + final_text
-                    )
-                return final_text
-
-    final_combined = "\n".join(res_lines)
     if skip_chars > 0:
-        final_combined = (
-            f"[Text truncated: {skip_chars} characters skipped at the beginning]\n... "
-            + final_combined
-        )
+        combined = f"{_truncation_marker(skip_chars)}\n{combined}"
 
-    return final_combined
+    if is_paged:
+        combined = f"{combined}\n{_EOF_MARKER}" if combined else _EOF_MARKER
+
+    return combined
 
 
 # --- BASE STRATEGIES ---

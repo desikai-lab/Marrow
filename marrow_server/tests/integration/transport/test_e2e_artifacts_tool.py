@@ -416,6 +416,87 @@ async def test_readProjectArtifacts_pagedMode_respectsMaxChars(tmp_artifacts_roo
 
 
 @pytest.mark.asyncio
+async def test_readProjectArtifacts_pagedMode_skipBeyondEof_returnsEofMarker(tmp_artifacts_root):
+    async with stdio_client(_server_params(tmp_artifacts_root)) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            await session.call_tool("init_project", {"project": PROJECT, "template": "default"})
+            content = "# EOF\n\n" + "\n".join(f"line {i}" for i in range(20))
+            await session.call_tool(
+                "save_project_artifacts",
+                {
+                    "project": PROJECT,
+                    "updates": [
+                        {
+                            "path": "docs/e2e/read_eof.md",
+                            "mode": "replace_file",
+                            "content": content,
+                        }
+                    ],
+                },
+            )
+            expected_total = sum(len(line) + 1 for line in content.splitlines())
+            requested_skip = expected_total + 500
+            res = await session.call_tool(
+                "read_project_artifacts",
+                {
+                    "project": PROJECT,
+                    "reads": [
+                        {
+                            "path": "docs/e2e/read_eof.md",
+                            "mode": "paged",
+                            "skip_chars": requested_skip,
+                        }
+                    ],
+                },
+            )
+            text = _first_text(res)
+            assert "[EOF]" in text
+            assert f"[Text truncated: {expected_total} characters skipped at the beginning]" in text
+            assert str(requested_skip) not in text
+
+
+@pytest.mark.asyncio
+async def test_readProjectArtifacts_pagedMode_skipReachingEnd_appendsEof(tmp_artifacts_root):
+    async with stdio_client(_server_params(tmp_artifacts_root)) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            await session.call_tool("init_project", {"project": PROJECT, "template": "default"})
+            content = "# Tail\n\n" + "\n".join(f"row {i}" for i in range(10))
+            await session.call_tool(
+                "save_project_artifacts",
+                {
+                    "project": PROJECT,
+                    "updates": [
+                        {
+                            "path": "docs/e2e/read_tail.md",
+                            "mode": "replace_file",
+                            "content": content,
+                        }
+                    ],
+                },
+            )
+            expected_total = sum(len(line) + 1 for line in content.splitlines())
+            skip = max(0, expected_total - 10)
+            res = await session.call_tool(
+                "read_project_artifacts",
+                {
+                    "project": PROJECT,
+                    "reads": [
+                        {
+                            "path": "docs/e2e/read_tail.md",
+                            "mode": "paged",
+                            "skip_chars": skip,
+                        }
+                    ],
+                },
+            )
+            text = _first_text(res)
+            assert "[EOF]" in text
+            assert "row 9" in text
+
+
+@pytest.mark.asyncio
 async def test_readProjectArtifacts_sectionMode_returnsSectionContent(tmp_artifacts_root):
     async with stdio_client(_server_params(tmp_artifacts_root)) as (read, write):
         async with ClientSession(read, write) as session:

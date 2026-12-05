@@ -81,6 +81,7 @@ def use_artifact_tools(mcp: FastMCP) -> None:
         round-trips. For source code files in src/, use view_file_source instead.
 
         Returns: list of result objects — each with path and content (or error if not found).
+          Paged content ends with "[EOF]" when the window reaches end of file.
         Raises:  per-item error entry if a path does not exist; does not abort the batch.
         """
         return await artifacts_ops.read_project_artifacts(project, reads)
