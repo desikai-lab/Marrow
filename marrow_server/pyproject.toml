@@ -30,7 +30,7 @@ dependencies = [
     "pyyaml==6.0.3",
     "aiofiles==25.1.0",
     "fastembed==0.9.1",
-    "packaging==26.3",
+    "packaging==26.4",
 ]
 
 
