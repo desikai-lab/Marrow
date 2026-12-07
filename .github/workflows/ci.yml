@@ -88,7 +88,8 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
-          args: code test --sarif-file-output=snyk.sarif
+          command: code test
+          args: --sarif-file-output=snyk.sarif
 
       - name: Upload SARIF to GitHub
         if: always()
