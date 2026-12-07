@@ -10,7 +10,7 @@ lancedb[pylance]==0.39.0
 pyarrow==25.0.1
 pydantic==2.13.5
 python-dotenv==1.2.3
-pyyaml==6.0.3
+pyyaml==6.0.4
 aiofiles==25.1.0
 fastembed==0.9.1
 packaging==26.3
