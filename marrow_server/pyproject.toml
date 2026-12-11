@@ -21,7 +21,7 @@ classifiers = [
 dependencies = [
     "marrow-common>=1.0.0",
     "fastapi==0.165.1",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.56.0",
     "mcp[cli]==1.30.0,<2.0",
     "lancedb[pylance]==0.39.0",
     "pyarrow==25.0.1",
