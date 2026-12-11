@@ -5,7 +5,7 @@
 # CI and Glama builds resolve identically (no floating rebuilds).
 fastapi==0.165.1
 uvicorn[standard]==0.54.0
-mcp[cli]==1.30.0,<2.0
+mcp[cli]==2.3.0
 lancedb[pylance]==0.39.0
 pyarrow==25.0.1
 pydantic==2.14.4
