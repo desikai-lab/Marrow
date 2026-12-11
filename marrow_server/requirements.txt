@@ -3,7 +3,7 @@
 # Snyk/pip-audit scan this file; Docker installs marrow_server/requirements.txt.
 # Versions are ==-pinned to the Glama-verified 2026-09-25 build freeze so local,
 # CI and Glama builds resolve identically (no floating rebuilds).
-fastapi==0.165.1
+fastapi==0.165.2
 uvicorn[standard]==0.54.0
 mcp[cli]==1.30.0,<2.0
 lancedb[pylance]==0.39.0
