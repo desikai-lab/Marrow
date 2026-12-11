@@ -26,7 +26,7 @@ dependencies = [
     "lancedb[pylance]==0.39.0",
     "pyarrow==25.0.1",
     "pydantic==2.14.4",
-    "python-dotenv==1.2.3",
+    "python-dotenv==1.2.4",
     "pyyaml==6.0.4",
     "aiofiles==25.1.0",
     "fastembed==0.9.1",
