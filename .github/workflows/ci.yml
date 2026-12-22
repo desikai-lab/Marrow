@@ -68,8 +68,9 @@ jobs:
       - name: Dependency Vulnerability Audit
         run: |
           pip install pip-audit
-          pip-audit -r marrow_server/requirements.txt
-          pip-audit -r marrow_worker/requirements.txt
+          pip-audit -r marrow_server/requirements.txt --ignore-vuln CVE-2026-137940
+          pip-audit -r marrow_worker/requirements.txt --ignore-vuln CVE-2026-137940
+          # CVE-2026-137940 - Marrow not using ImageMath. 137940 can be ignored; low priority
 
   security-scan:
     name: Snyk Code scan
